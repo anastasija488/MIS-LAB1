@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:mishomework/models/exam.dart';
+
+class ExamDetails extends StatefulWidget {
+  const ExamDetails({super.key, required this.exam});
+
+  final Exam exam;
+
+  @override
+  State<ExamDetails> createState() => _ExamDetailsState();
+}
+
+class _ExamDetailsState extends State<ExamDetails> {
+  static const List<String> _mkWeekdays = [
+    'Понеделник',
+    'Вторник',
+    'Среда',
+    'Четврток',
+    'Петок',
+    'Сабота',
+    'Недела',
+  ];
+
+  String _two(int n) => n.toString().padLeft(2, '0');
+
+  String _mkPlural(int value, String one, String few, String many) {
+    final v = value.abs();
+    final mod10 = v % 10;
+    final mod100 = v % 100;
+    if (v == 1) return one;
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return few;
+    return many;
+  }
+
+  String _formatDate(DateTime dt) {
+    final weekday = _mkWeekdays[(dt.weekday + 5) % 7];
+    return '$weekday, ${dt.day}.${dt.month}.${dt.year}';
+  }
+
+  String _formatTime(DateTime dt) => '${_two(dt.hour)}:${_two(dt.minute)}';
+
+  String _formatCountdown(Duration d) {
+    final neg = d.isNegative;
+    final dur = neg ? d.abs() : d;
+    final days = dur.inDays;
+    final hours = dur.inHours % 24;
+    final mins = dur.inMinutes % 60;
+    final dayUnit = _mkPlural(days, 'ден', 'дена', 'дена');
+    final hourUnit = _mkPlural(hours, 'час', 'часа', 'часа');
+    final minUnit = _mkPlural(mins, 'минута', 'минути', 'минути');
+    if (days > 0) {
+      return neg ? 'Пред $days $dayUnit' : '$days $dayUnit, $hours $hourUnit, $mins $minUnit';
+    }
+    if (hours > 0) {
+      return neg ? 'Пред $hours $hourUnit' : '$hours $hourUnit, $mins $minUnit';
+    }
+    if (mins > 0) {
+      return neg ? 'Пред $mins $minUnit' : '$mins $minUnit';
+    }
+    return neg ? 'Пред помалку од минута' : 'Помалку од минута';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final diff = widget.exam.time.difference(now);
+    final isPassed = diff.isNegative;
+
+    final statusColor = isPassed ? Colors.red : Colors.green;
+    final surface = Theme.of(context).colorScheme.surface;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Text(widget.exam.subjectName),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Card(
+              elevation: 8,
+              color: surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.exam.subjectName,
+                            textAlign: TextAlign.left,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: statusColor.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: statusColor.withOpacity(0.35)),
+                          ),
+                          child: Text(
+                            isPassed ? 'Поминат' : 'Наскоро',
+                            style: TextStyle(
+                              color: statusColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Divider(color: onSurface.withOpacity(0.12)),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.calendar_today, size: 18, color: onSurface.withOpacity(0.7)),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Ден и време',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _formatDate(widget.exam.time),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _formatTime(widget.exam.time),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 18, color: Colors.grey[700]),
+                    ),
+
+                    const SizedBox(height: 20),
+                    Divider(color: onSurface.withOpacity(0.12)),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.room, size: 18, color: onSurface.withOpacity(0.7)),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Училница',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.exam.rooms.join(', '),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+                    Divider(color: onSurface.withOpacity(0.12)),
+                    const SizedBox(height: 20),
+
+                    Text(
+                      isPassed ? 'Испитот поминал' : 'Време до испитот',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: statusColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _formatCountdown(diff),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
